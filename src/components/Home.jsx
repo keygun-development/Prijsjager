@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useStored } from '../useStored.js'
-import { useFavorites } from '../favorites.js'
+import { useFavorites, useWatches } from '../favorites.js'
+import { Crosshair, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { eur } from '../format.js'
 import ProductCard from './ProductCard.jsx'
 import StoreFilter from './StoreFilter.jsx'
 import HuntLoader from './HuntLoader.jsx'
@@ -37,6 +40,7 @@ export default function Home({ place, hidden, setHidden, onAdd, listStores }) {
   return (
     <>
       <StoreFilter stores={stores} hidden={hidden} setHidden={setHidden} />
+      <Watches plz={place.plz} hidden={hidden} />
       {favCards.length > 0 && <Cards title="Favorieten" tone="fav" icon={HEART} note="tik op het hartje om te volgen" cards={favCards} hidden={hidden} {...shop} />}
       {data.mine.length > 0 && <Cards title="Vaak bekeken door jou" tone="sky" icon={EYE} cards={data.mine} hidden={hidden} {...shop} />}
       <Cards title="Populair" tone="hot" icon={FLAME} note={`in de aanbieding rond ${place.name}`} cards={data.popular} hidden={hidden} {...shop} />
@@ -47,7 +51,7 @@ export default function Home({ place, hidden, setHidden, onAdd, listStores }) {
 function Cards({ title, tone, icon, note, cards, hidden, onAdd, listStores }) {
   return (
     <section className="flex flex-col gap-3 pt-2">
-      <div className="flex items-baseline justify-between gap-2 px-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 px-1">
         <h2 className="flex items-center gap-2.5 font-display text-xl font-bold">
           <span className="flex size-9 items-center justify-center rounded-xl" style={{ background: `var(--${tone}-bg)`, color: `var(--${tone})` }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">{icon}</svg>
@@ -57,10 +61,55 @@ function Cards({ title, tone, icon, note, cards, hidden, onAdd, listStores }) {
         {note && <p className="text-[13px] text-muted">{note}</p>}
       </div>
       {cards.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(155px,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-3">
           {cards.map((c, i) => <ProductCard key={c.key} card={c} hidden={hidden} index={i} onAdd={onAdd} listStores={listStores} />)}
         </div>
       ) : <Tracks>Het spoor loopt dood. Kies een categorie of zoek een product.</Tracks>}
+    </section>
+  )
+}
+
+// followed search terms: one search each (max 6), a loud card for the ones on offer now
+function Watches({ plz, hidden }) {
+  const { list, toggle } = useWatches()
+  const [hits, setHits] = useState({})
+  const terms = list.slice(-6)
+  useEffect(() => {
+    let stale = false
+    for (const t of terms) {
+      fetch(`/api/offers?${new URLSearchParams({ plz, q: t })}`).then((r) => r.json())
+        .then((d) => !stale && setHits((h) => ({ ...h, [t]: d.offers ?? [] }))).catch(() => {})
+    }
+    return () => { stale = true }
+  }, [plz, terms.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!terms.length) return null
+  return (
+    <section className="flex flex-col gap-3 pt-2">
+      <h2 className="flex items-center gap-2.5 px-1 font-display text-xl font-bold">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-hot-bg text-hot"><Crosshair className="size-5" /></span>
+        Gevolgde zoektermen
+      </h2>
+      <div className="flex flex-wrap gap-2.5">
+        {terms.map((t) => {
+          const on = (hits[t] ?? []).filter((o) => !hidden[o.store])
+          const from = on.length ? Math.min(...on.map((o) => o.unitPrice)) : null
+          return from != null ? (
+            <a key={t} href={`#/zoek/${encodeURIComponent(t)}`}
+              className="rise-in flex min-h-14 flex-[1_1_260px] items-center gap-3 rounded-2xl border-2 border-hot bg-hot-bg px-4 py-2 transition-transform hover:-translate-y-0.5">
+              <Crosshair className="pop size-6 flex-none text-hot" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">“{t}” is in de aanbieding!</span>
+                <span className="block text-sm text-soft">vanaf {eur(from)} bij {new Set(on.map((o) => o.store)).size} winkel(s)</span>
+              </span>
+            </a>
+          ) : (
+            <span key={t} className="flex min-h-11 items-center gap-1 rounded-full border bg-panel pr-1 pl-4 text-sm">
+              {t} <span className="text-muted">· {hits[t] ? 'nog niets' : '…'}</span>
+              <Button variant="ghost" size="icon" onClick={() => toggle(t)} aria-label={`Stop met volgen van ${t}`} className="size-9 rounded-full text-muted"><X /></Button>
+            </span>
+          )
+        })}
+      </div>
     </section>
   )
 }

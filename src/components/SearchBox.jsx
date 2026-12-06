@@ -1,84 +1,105 @@
-import { useEffect, useId, useState } from 'react'
+import { useRef, useState } from 'react'
+import { Command as CommandPrimitive } from 'cmdk'
+import { Search, Tag, Package, LayoutGrid } from 'lucide-react'
 import { CATEGORIES } from '../../lib/categories.js'
 import { productHref, size } from '../format.js'
-import { Search as SearchIcon } from '../icons.jsx'
+import { suggest, norm } from '../suggest.js'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 
 const go = (path) => { location.hash = path }
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-// search field with suggestions: brands (search), products (product page), categories
+// the product list is fetched once per visit (CDN-cached) and filtered here: no request per keystroke
+let productsOnce
+const loadProducts = () => (productsOnce ??= fetch('/api/products').then((r) => (r.ok ? r.json() : [])).catch(() => { productsOnce = null; return [] }))
+
 export default function SearchBox({ initial = '' }) {
   const [text, setText] = useState(initial)
-  const [found, setFound] = useState({ brands: [], products: [] })
+  const [products, setProducts] = useState(null)
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(-1)
-  const id = useId()
+  const field = useRef(null)
   const q = text.trim()
 
-  useEffect(() => {
-    if (q.length < 2) { setFound({ brands: [], products: [] }); return }
-    const ctl = new AbortController()
-    const t = setTimeout(() => fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
-      .then((r) => r.json()).then(setFound).catch(() => {}), 150)
-    return () => { clearTimeout(t); ctl.abort() }
-  }, [q])
-
+  const load = () => { if (!products) loadProducts().then(setProducts) }
+  const found = suggest(products ?? [], q)
   const cats = q.length < 2 ? [] : CATEGORIES.filter((c) => norm(c.label).startsWith(norm(q)) || norm(c.query).startsWith(norm(q)))
-  const options = [
-    ...found.brands.map((b) => ({ key: `b${b}`, label: b, note: 'alle producten', href: `#/zoek/${encodeURIComponent(b)}` })),
-    ...found.products.map((p) => ({ key: `p${p.productId}-${p.volume}`, label: `${p.name} ${size(p)}`.trim(), note: 'product', href: productHref(p) })),
-    ...cats.map((c) => ({ key: `c${c.id}`, label: c.label, note: 'categorie', href: `#/categorie/${c.id}` })),
-  ]
-  const shown = open && options.length > 0
+  const shown = open && q.length >= 2
 
-  const pick = (o) => { setOpen(false); setActive(-1); if (o.note === 'alle producten') setText(o.label); go(o.href) }
-  const submit = (e) => {
-    e.preventDefault()
-    if (shown && active >= 0) return pick(options[active])
-    if (q) { setOpen(false); go(`#/zoek/${encodeURIComponent(q)}`) }
-  }
-  const onKey = (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!options.length) return
-      e.preventDefault(); setOpen(true)
-      setActive((a) => (e.key === 'ArrowDown' ? (a + 1) % options.length : (a <= 0 ? options.length : a) - 1))
-    } else if (e.key === 'Escape') { setOpen(false); setActive(-1) }
-  }
+  const pick = (href, label) => { setOpen(false); if (label) setText(label); go(href) }
+  const search = () => { if (q) pick(`#/zoek/${encodeURIComponent(q)}`) }
 
   return (
-    <form className="flex flex-wrap gap-2.5" onSubmit={submit} role="search">
-      <div className="relative flex-[1_1_320px]">
-        <label className="flex h-13 items-center gap-2.5 rounded-[14px] border border-line bg-panel px-4 text-muted focus-within:border-muted">
-          <SearchIcon size={20} />
-          <span className="sr-only">Zoek product</span>
-          <input value={text} placeholder="Zoek elk product, bijv. Nutella of Persil…" autoComplete="off"
-            role="combobox" aria-expanded={shown} aria-controls={`${id}-list`} aria-autocomplete="list"
-            aria-activedescendant={shown && active >= 0 ? `${id}-${active}` : undefined}
-            onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1) }}
-            onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKey}
-            className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" />
-        </label>
-        {shown && (
-          <ul id={`${id}-list`} role="listbox" aria-label="Suggesties"
-            className="rise-in absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-[14px] border border-line bg-panel py-1.5 shadow-xl">
-            {options.map((o, i) => (
-              <li key={o.key} id={`${id}-${i}`} role="option" aria-selected={i === active}
-                onMouseDown={(e) => { e.preventDefault(); pick(o) }} onMouseEnter={() => setActive(i)}
-                className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-[15px] ${i === active ? 'bg-chip' : ''}`}>
-                <span className="truncate"><Highlight text={o.label} q={q} /></span>
-                <span className="flex-none text-xs text-muted">{o.note}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <button className="h-13 rounded-[14px] bg-deal px-6 text-[15px] font-semibold text-on-deal shadow-sm transition-transform hover:-translate-y-0.5 active:scale-95">Zoeken</button>
-    </form>
+    <Command shouldFilter={false} className="overflow-visible bg-transparent">
+      <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); search() }}>
+        <Popover open={shown} onOpenChange={setOpen}>
+          <PopoverAnchor asChild>
+            <label ref={field} className="flex h-13 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border bg-panel px-4 text-muted focus-within:border-deal">
+              <Search className="size-5 flex-none" />
+              <span className="sr-only">Zoek product</span>
+              <CommandPrimitive.Input value={text} onValueChange={(v) => { setText(v); setOpen(true) }}
+                onFocus={() => { load(); setOpen(true) }} onBlur={() => setTimeout(() => setOpen(false), 150)}
+                onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+                placeholder="Zoek elk product, bijv. Nutella" autoComplete="off"
+                className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" />
+            </label>
+          </PopoverAnchor>
+          <PopoverContent align="start" sideOffset={6} onOpenAutoFocus={(e) => e.preventDefault()}
+            onInteractOutside={(e) => field.current?.contains(e.target) && e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault() /* keep focus in the input while clicking a suggestion */}
+            className="w-(--radix-popover-trigger-width) min-w-[min(100vw-24px,320px)] rounded-[14px] p-1.5">
+            <CommandList className="max-h-[min(420px,55vh)]">
+              <CommandGroup>
+                <CommandItem value={`zoek:${q}`} onSelect={search} className="min-h-11">
+                  <Search className="text-muted" />Zoek “{q}”
+                </CommandItem>
+              </CommandGroup>
+              {found.brands.length > 0 && (
+                <CommandGroup heading="Merken">
+                  {found.brands.map((b) => (
+                    <CommandItem key={b} value={`merk:${b}`} onSelect={() => pick(`#/zoek/${encodeURIComponent(b)}`, b)} className="min-h-11">
+                      <Tag className="text-hot" /><Highlight text={b} q={q} />
+                      <span className="ml-auto text-xs text-muted">alle producten</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {found.products.length > 0 && (
+                <CommandGroup heading="Producten">
+                  {found.products.map((p) => (
+                    <CommandItem key={`${p.productId}-${p.volume}`} value={`p:${p.productId}-${p.volume}`} onSelect={() => pick(productHref(p))} className="min-h-11">
+                      <Package className="text-sky" />
+                      <span className="min-w-0 flex-1 truncate"><Highlight text={`${p.name} ${size(p)}`.trim()} q={q} /></span>
+                      {!p.onOffer && <span className="flex-none text-xs text-muted">geen aanbieding</span>}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {cats.length > 0 && (
+                <CommandGroup heading="Categorieën">
+                  {cats.map((c) => (
+                    <CommandItem key={c.id} value={`cat:${c.id}`} onSelect={() => pick(`#/categorie/${c.id}`)} className="min-h-11">
+                      <LayoutGrid className="text-deal" />{c.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+            </CommandList>
+          </PopoverContent>
+        </Popover>
+        <Button type="submit" className="h-13 rounded-[14px] px-4 text-[15px] font-semibold shadow-sm sm:px-6" aria-label="Zoeken">
+          <Search className="size-5 sm:hidden" /><span className="max-sm:hidden">Zoeken</span>
+        </Button>
+      </form>
+    </Command>
   )
 }
 
+// bold every word that starts with something typed
 function Highlight({ text, q }) {
-  const i = norm(text).indexOf(norm(q))
-  if (i < 0) return text
-  return <>{text.slice(0, i)}<strong className="font-semibold text-ink">{text.slice(i, i + q.length)}</strong>{text.slice(i + q.length)}</>
+  const typed = norm(q).split(/\s+/).filter(Boolean)
+  return text.split(/(\s+)/).map((w, i) => {
+    const t = typed.find((t) => norm(w).startsWith(t))
+    return t ? <span key={i}><strong className="font-semibold text-ink">{w.slice(0, t.length)}</strong>{w.slice(t.length)}</span> : w
+  })
 }

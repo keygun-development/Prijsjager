@@ -26,7 +26,7 @@ export default function StoreLogo({ store, height = 22, className = '' }) {
   const s = styleFor(store)
   const w = Math.max(44, s.text.length * 8.4 + (s.dot ? 22 : 16))
   return (
-    <svg role="img" aria-label={store} width={(w / 28) * height} height={height} viewBox={`0 0 ${w} 28`} className={`flex-none ${className}`}>
+    <svg role="img" aria-label={store} width={(w / 28) * height} height={height} viewBox={`0 0 ${w} 28`} className={`flex-none ${className}`} style={{ width: (w / 28) * height, height }}>
       <title>{store}</title>
       <rect width={w} height="28" rx="7" fill={s.bg} stroke="var(--line)" strokeWidth={s.bg === '#fff' ? 1 : 0} />
       {s.dot && <circle cx="11" cy="14" r="4.5" fill={s.dot} />}

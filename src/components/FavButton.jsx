@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useFavorites } from '../favorites.js'
+import { Button } from '@/components/ui/button'
 
 const DOTS = [0, 60, 120, 180, 240, 300]
 
@@ -9,10 +10,10 @@ export default function FavButton({ product, className = '' }) {
   const [shot, setShot] = useState(0)
   const on = isFav(product)
   return (
-    <button type="button" aria-pressed={on} aria-label={on ? `Haal ${product.name} uit favorieten` : `Zet ${product.name} in favorieten`}
+    <Button variant="ghost" size="icon" aria-pressed={on} aria-label={on ? `Haal ${product.name} uit favorieten` : `Zet ${product.name} in favorieten`}
       onClick={(e) => { e.preventDefault(); toggle(product); if (!on) setShot(shot + 1) }}
-      className={`flex size-10 flex-none items-center justify-center rounded-full bg-panel/90 shadow-sm backdrop-blur hover:scale-110 transition-transform ${className}`}>
-      <svg key={on} aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" className={on ? 'pop' : ''}
+      className={`size-10 flex-none rounded-full bg-panel/90 shadow-sm backdrop-blur transition-transform hover:scale-110 hover:bg-panel ${className}`}>
+      <svg key={on} aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" className={`size-5 ${on ? 'pop' : ''}`}
         fill={on ? '#F43F5E' : 'none'} stroke={on ? '#F43F5E' : 'currentColor'} strokeWidth="2" strokeLinejoin="round">
         <path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" />
       </svg>
@@ -26,6 +27,6 @@ export default function FavButton({ product, className = '' }) {
             style={{ animation: 'toast 1.2s ease-out forwards' }}>Gevangen!</span>
         </span>
       )}
-    </button>
+    </Button>
   )
 }
