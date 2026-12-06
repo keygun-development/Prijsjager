@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #F5F4F0; --panel: #FFFFFF; --raised: #F0EFEA; --line: #E2E0D9;
+  --ink: #16181D; --soft: #3E434C; --muted: #5F6570;
+  --deal: #1D7A45; --deal-bg: #E5F4EA; --on-deal: #FFFFFF; --chip: #E9E7E1;
+  --hot: #EA580C; --hot-bg: #FFEDD5; --fav: #E11D48; --fav-bg: #FFE4E6; --sky: #0369A1; --sky-bg: #E0F2FE;
+  --glow-1: #BBF7D0; --glow-2: #FED7AA; --glow-3: #FBCFE8;
+  /* chart series, validated against #FFFFFF */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #0E1014; --panel: #161920; --raised: #1E222B; --line: #272C36;
+  --ink: #F2F4F7; --soft: #B4BAC5; --muted: #8C94A1;
+  --deal: #5BD68A; --deal-bg: #12291D; --on-deal: #08140D; --chip: #232833;
+  --hot: #FB923C; --hot-bg: #2F1C0E; --fav: #FB7185; --fav-bg: #331421; --sky: #7DD3FC; --sky-bg: #0F2536;
+  --glow-1: #0F3D25; --glow-2: #3A2310; --glow-3: #351329;
+  /* validated against #161920 */
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+}
+
+@theme inline {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: "Space Grotesk", Inter, sans-serif;
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-raised: var(--raised); --color-line: var(--line);
+  --color-ink: var(--ink); --color-soft: var(--soft); --color-muted: var(--muted);
+  --color-deal: var(--deal); --color-deal-bg: var(--deal-bg); --color-on-deal: var(--on-deal); --color-chip: var(--chip);
+  --color-hot: var(--hot); --color-hot-bg: var(--hot-bg); --color-fav: var(--fav); --color-fav-bg: var(--fav-bg); --color-sky: var(--sky); --color-sky-bg: var(--sky-bg);
+}
+
+button { cursor: pointer; }
+
+/* soft coloured glow behind the page, so it isn't all grey */
+body {
+  background:
+    radial-gradient(600px 360px at 8% -60px, color-mix(in srgb, var(--glow-1) 90%, transparent), transparent 70%),
+    radial-gradient(520px 320px at 70% -80px, color-mix(in srgb, var(--glow-2) 80%, transparent), transparent 70%),
+    radial-gradient(480px 300px at 100% 120px, color-mix(in srgb, var(--glow-3) 70%, transparent), transparent 70%),
+    var(--bg);
+  background-repeat: no-repeat;
+}
+/* hero: the word "goedkoopst" gets a hunter's highlighter */
+.mark {
+  background: linear-gradient(100deg, var(--deal), var(--sky));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ---------- product art tints (one per illustration group) ---------- */
+:root {
+  --tint-drinks: #E0F2FE; --tint-alcohol: #FEF3C7; --tint-sweets: #FCE7F3; --tint-fresh: #DCFCE7;
+  --tint-dairy: #FEF9C3; --tint-cold: #CFFAFE; --tint-home: #EDE9FE;
+}
+.dark {
+  --tint-drinks: #13283A; --tint-alcohol: #2E2412; --tint-sweets: #33182B; --tint-fresh: #13291C;
+  --tint-dairy: #2B2814; --tint-cold: #102C33; --tint-home: #221C37;
+}
+
+/* ---------- the hunt: animations ---------- */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes pop { 0% { transform: scale(.8) } 45% { transform: scale(1.3) } 100% { transform: scale(1) } }
+@keyframes burst { from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1) } to { opacity: 0; transform: rotate(var(--a)) translateY(-18px) scale(.4) } }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 4px) scale(.9) } 15%, 75% { opacity: 1; transform: translate(-50%, -4px) } 100% { opacity: 0; transform: translate(-50%, -10px) } }
+@keyframes draw { from { stroke-dashoffset: var(--len, 30) } to { stroke-dashoffset: 0 } }
+@keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-5px) } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-6deg) } 75% { transform: rotate(6deg) } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-14deg) } 60% { opacity: 1; transform: scale(.92) rotate(-8deg) } 100% { opacity: 1; transform: scale(1) rotate(-8deg) } }
+@keyframes bump { 0%, 100% { transform: scale(1) } 40% { transform: scale(1.35) } }
+@keyframes float-up { from { opacity: 1; transform: translateY(0) } to { opacity: 0; transform: translateY(-20px) } }
+@keyframes spin-in { from { transform: rotate(-120deg) scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes step { 0%, 10% { opacity: 0; transform: scale(.6) } 20%, 70% { opacity: 1; transform: scale(1) } 85%, 100% { opacity: 0 } }
+
+/* corner brackets that fly in and "lock" onto a target */
+@keyframes lock-tl { from { transform: translate(-22px, -22px); opacity: 0 } 70% { opacity: 1 } to { transform: none; opacity: 1 } }
+@keyframes lock-tr { from { transform: translate(22px, -22px); opacity: 0 } 70% { opacity: 1 } to { transform: none; opacity: 1 } }
+@keyframes lock-bl { from { transform: translate(-22px, 22px); opacity: 0 } 70% { opacity: 1 } to { transform: none; opacity: 1 } }
+@keyframes lock-br { from { transform: translate(22px, 22px); opacity: 0 } 70% { opacity: 1 } to { transform: none; opacity: 1 } }
+
+/* hunt loader: the scope sweeps over 4 tags and holds on each (8 s loop) */
+@keyframes sweep {
+  0%, 15% { transform: translateX(40px) } 25%, 40% { transform: translateX(110px) }
+  50%, 65% { transform: translateX(180px) } 75%, 90% { transform: translateX(250px) } 100% { transform: translateX(40px) }
+}
+@keyframes scope-lock {
+  0%, 4%, 16%, 29%, 41%, 54%, 66%, 79%, 91%, 100% { stroke: var(--muted) }
+  6%, 14%, 31%, 39%, 56%, 64%, 81%, 89% { stroke: var(--deal) }
+}
+@keyframes tag-hit { 0%, 5% { fill: var(--chip) } 7%, 14% { fill: var(--deal) } 17%, 100% { fill: var(--chip) } }
+
+.rise-in { animation: rise-in .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms) }
+.pop { animation: pop .45s cubic-bezier(.2, .8, .2, 1) }
+.draw { stroke-dasharray: var(--len, 30); animation: draw .4s ease-out both }
+.spin-in { animation: spin-in .4s cubic-bezier(.2, .8, .2, 1) }
+.bump { animation: bump .35s ease-out }
+
+/* product card: lift, aim corners on the art, wiggle the illustration */
+.card { transition: transform .2s, border-color .2s, box-shadow .2s }
+.card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgb(0 0 0 / .35) }
+.card .aim { opacity: 0; inset: 18px; transition: opacity .2s, inset .25s cubic-bezier(.2, .8, .2, 1) }
+.card:hover .aim { opacity: 1; inset: 8px }
+.card:hover .art-img { animation: wiggle .5s ease-in-out }
+
+/* logo: crosshair turns and zooms on hover */
+.logo .reticle { transform-origin: 20px 20px; transition: transform .35s cubic-bezier(.2, .8, .2, 1) }
+.logo:hover .reticle { transform: rotate(90deg) scale(1.12) }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+}
