@@ -1,6 +1,6 @@
 import StoreLogo from './StoreLogo.jsx'
 import { useState } from 'react'
-import { eur, day, size, productHref } from '../format.js'
+import { eur, day, period, size, productHref } from '../format.js'
 import { useCountUp } from '../useCountUp.js'
 import { Plus, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -64,7 +64,7 @@ export function OfferRows({ offers, onAdd }) {
           <span className="flex flex-none sm:w-24 sm:justify-center"><StoreLogo store={o.store} height={24} /></span>
           <div className="min-w-0 flex-[1_1_220px]">
             <a href={productHref(o)} className="text-[15px] font-medium underline-offset-2 hover:underline">{o.name} {size(o)}</a>
-            <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{o.description}{o.validTo && ` · t/m ${day(o.validTo)}`}</p>
+            <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{[o.description, period(o)].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <Price o={o} />
@@ -106,7 +106,7 @@ export function ProductRows({ groups, onAdd, past = false }) {
                 <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted">
                   Goedkoopst bij <StoreLogo store={best.store} height={18} />
                   {others.length > 0 && <a href={productHref(best)} className="underline-offset-2 hover:underline">+{others.length} {others.length === 1 ? 'andere winkel' : 'andere winkels'}</a>}
-                  {best.validTo && <span>· t/m {day(best.validTo)}</span>}
+                  {period(best) && <span>· {period(best)}</span>}
                 </p>
               )}
             </div>

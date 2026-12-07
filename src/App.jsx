@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { groupByProduct } from '../lib/stores.js'
+import { groupByProduct, isUpcoming } from '../lib/stores.js'
 import { CATEGORIES } from '../lib/categories.js'
 import { BORDER_PLACES, nearestNl } from '../lib/places.js'
 import { useStored } from './useStored.js'
@@ -99,7 +99,7 @@ function SearchControls({ place, query = {} }) {
       {favs.length + watched.length > 0 && (
         <div className="flex items-center gap-2">
           <span className="mr-1 flex-none text-[13px] text-muted">Favorieten</span>
-          <div className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+          <div className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:thin] [@media(pointer:coarse)]:[scrollbar-width:none]">
             {favs.map((f) => (
               <a key={f.key} href={productHref(f)} className="flex min-h-11 flex-none items-center gap-1.5 rounded-full border border-fav/30 bg-fav-bg px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#F43F5E"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" /></svg>
@@ -116,7 +116,7 @@ function SearchControls({ place, query = {} }) {
       )}
       <div className="flex items-center gap-2">
         <span className="mr-1 flex-none text-[13px] text-muted">Categorieën</span>
-        <div className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+        <div className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:thin] [@media(pointer:coarse)]:[scrollbar-width:none]">
           {CATEGORIES.map((c) => (
             <a key={c.id} href={`#/categorie/${c.id}`} aria-current={query.category === c.id ? 'page' : undefined}
               style={{ background: `var(--tint-${c.tint})` }}
@@ -159,7 +159,9 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
 
   const visible = result?.offers?.filter((o) => !hidden[o.store]) ?? []
   const past = (result?.past ?? []).filter((o) => !hidden[o.store]).map((o) => ({ key: `${o.productId}-${o.volume ?? ''}`, offers: [o] }))
-  const groups = groupByProduct(visible)
+  const current = visible.filter((o) => !isUpcoming(o))
+  const groups = groupByProduct(current)
+  const soon = groupByProduct(visible.filter((o) => isUpcoming(o)))
   const stores = [...new Set([...(result?.offers ?? []).map((o) => o.store), ...Object.keys(hidden).filter((s) => hidden[s])])].sort()
 
   return (
@@ -180,7 +182,7 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
           <BestOffer offer={groups[0].offers[0]} title={query.title} onAdd={onAdd} />
           <div className="flex items-baseline justify-between px-1 pt-1">
             <h2 className="text-base font-semibold">Alle aanbiedingen</h2>
-            <p className="text-[13px] text-muted">{visible.length} {visible.length === 1 ? 'aanbieding' : 'aanbiedingen'} · gesorteerd op prijs per stuk</p>
+            <p className="text-[13px] text-muted">{current.length} {current.length === 1 ? 'aanbieding' : 'aanbiedingen'} · gesorteerd op prijs per stuk</p>
           </div>
           <OfferRows offers={groups[0].offers} onAdd={onAdd} />
         </>
@@ -197,6 +199,12 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
               Toon meer ({groups.length - shown} over)
             </Button>
           )}
+        </>
+      )}
+      {soon.length > 0 && (
+        <>
+          <h2 className="px-1 pt-3 text-base font-semibold">Binnenkort in de aanbieding</h2>
+          <ProductRows groups={soon} onAdd={onAdd} />
         </>
       )}
       {past.length > 0 && (
