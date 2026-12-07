@@ -4,7 +4,10 @@ import { eur, size, productHref } from '../format.js'
 import ProductArt from './ProductArt.jsx'
 import FavButton from './FavButton.jsx'
 import { AddButton } from './Offers.jsx'
-import { Chevron } from '../icons.jsx'
+import StoreLogo from './StoreLogo.jsx'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 // card: { productId, name, volume, unit, category, offers }; index staggers the entrance
 // listStores: stores already on the shopping list, offered first in the store picker
@@ -15,9 +18,14 @@ export default function ProductCard({ card, hidden, index = 0, listStores = [], 
   const cheapest = choices.length && Math.min(...choices.map((o) => o.unitPrice))
   const onList = choices.filter((o) => listStores.includes(o.store))
   const rest = choices.filter((o) => !listStores.includes(o.store))
-  const option = (o) => <option key={o.store} value={o.store}>{o.store} · {eur(o.unitPrice)}{o.quantity > 1 ? ' p/st' : ''}</option>
+  const option = (o) => (
+    <SelectItem key={o.store} value={o.store} className="min-h-10 gap-2">
+      <StoreLogo store={o.store} height={20} />
+      <span className="ml-auto pl-2 tabular-nums">{eur(o.unitPrice)}{o.quantity > 1 ? ' p/st' : ''}</span>
+    </SelectItem>
+  )
   return (
-    <div className="card rise-in relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel hover:border-muted" style={{ '--i': index }}>
+    <Card className="card rise-in relative gap-0 overflow-hidden rounded-2xl py-0 hover:border-muted" style={{ '--i': index }}>
       <a href={productHref(card)} className="flex flex-1 flex-col">
         <ProductArt photo={card.photo} image={card.image ?? card.offers[0]?.image} category={card.category} volume={card.volume}>
           <span aria-hidden="true" className="aim pointer-events-none absolute">
@@ -39,7 +47,7 @@ export default function ProductCard({ card, hidden, index = 0, listStores = [], 
           <>
             <div className="flex items-end justify-between gap-2">
               <div>
-                {offer.unitPrice === cheapest && choices.length > 1 && <p className="text-xs font-semibold text-deal">goedkoopst</p>}
+                {offer.unitPrice === cheapest && choices.length > 1 && <Badge className="mb-0.5 bg-deal-bg px-1.5 text-deal">goedkoopst</Badge>}
                 <p className="text-[13px] text-muted">
                   <span key={offer.store} className="pop inline-block font-display text-2xl font-bold text-ink">{eur(offer.unitPrice)}</span>
                   {offer.quantity > 1 && ' p/st'}
@@ -47,20 +55,24 @@ export default function ProductCard({ card, hidden, index = 0, listStores = [], 
               </div>
               {onAdd && <AddButton onAdd={() => onAdd(offer)} label={`Zet ${card.name} van ${offer.store} op lijstje`} />}
             </div>
-            <label className="relative">
-              <span className="sr-only">Winkel voor {card.name}</span>
-              <select value={offer.store} onChange={(e) => setPicked(e.target.value)}
-                className="h-10 w-full cursor-pointer appearance-none truncate rounded-xl border border-line bg-raised pr-8 pl-3 text-sm font-medium hover:border-muted">
-                {onList.length > 0 && rest.length > 0
-                  ? <><optgroup label="Al op je lijstje">{onList.map(option)}</optgroup><optgroup label="Andere winkels">{rest.map(option)}</optgroup></>
-                  : choices.map(option)}
-              </select>
-              <Chevron size={16} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted" />
-            </label>
+            <Select value={offer.store} onValueChange={setPicked}>
+              <SelectTrigger aria-label={`Winkel voor ${card.name}`} className="h-10! w-full rounded-xl bg-raised">
+                <SelectValue><StoreLogo store={offer.store} height={20} /></SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" className="rounded-xl">
+                {onList.length > 0 && rest.length > 0 ? (
+                  <>
+                    <SelectGroup><SelectLabel>Al op je lijstje</SelectLabel>{onList.map(option)}</SelectGroup>
+                    <SelectSeparator />
+                    <SelectGroup><SelectLabel>Andere winkels</SelectLabel>{rest.map(option)}</SelectGroup>
+                  </>
+                ) : choices.map(option)}
+              </SelectContent>
+            </Select>
           </>
         )}
       </div>
       <FavButton product={card} className="absolute top-2 right-2 z-10" />
-    </div>
+    </Card>
   )
 }

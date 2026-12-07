@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { groupByProduct } from '../lib/stores.js'
 import { CATEGORIES } from '../lib/categories.js'
 import { BORDER_PLACES, nearestNl } from '../lib/places.js'
@@ -6,7 +6,9 @@ import { useStored } from './useStored.js'
 import { listName, productHref } from './format.js'
 import SearchBox from './components/SearchBox.jsx'
 import { ART } from './components/ProductArt.jsx'
-import { useFavorites } from './favorites.js'
+import { useFavorites, useWatches } from './favorites.js'
+import { Crosshair } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import Logo from './components/Logo.jsx'
 import HuntLoader from './components/HuntLoader.jsx'
 import Tracks from './components/Tracks.jsx'
@@ -14,11 +16,13 @@ import ThemeSwitch from './components/ThemeSwitch.jsx'
 import LocationPicker from './components/LocationPicker.jsx'
 import StoreFilter from './components/StoreFilter.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
-import ProductPage from './components/ProductPage.jsx'
 import { BestOffer, OfferRows, ProductRows } from './components/Offers.jsx'
 import Home from './components/Home.jsx'
 import { parseRoute } from './route.js'
 import { Back } from './icons.jsx'
+
+// the product page carries the chart library: only load it when a product is opened
+const ProductPage = lazy(() => import('./components/ProductPage.jsx'))
 
 const kleve = BORDER_PLACES.find((p) => p.name === 'Kleve')
 const DEFAULT_PLACE = { name: kleve.name, region: kleve.region, plz: kleve.plz, dist: nearestNl(kleve.lat, kleve.lon) }
@@ -49,25 +53,25 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-7 px-6 pt-7 pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <a href="#/" className="flex items-center gap-3">
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-6 px-4 pt-5 pb-24 sm:gap-7 sm:px-6 sm:pt-7 lg:pb-16">
+      <header className="flex items-center justify-between gap-3">
+        <a href="#/" className="flex min-w-0 items-center gap-3">
           <Logo />
-          <span>
-            <span className="block font-display text-[22px] font-bold tracking-tight">Prijs<span className="text-deal">Jager</span></span>
-            <span className="block text-[13px] text-muted">Alle supermarkten bij jou in de buurt</span>
+          <span className="min-w-0">
+            <span className="block truncate font-display text-[22px] font-bold tracking-tight">Prijs<span className="text-deal">Jager</span></span>
+            <span className="block text-[13px] text-muted max-sm:hidden">Alle supermarkten bij jou in de buurt</span>
           </span>
         </a>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <LocationPicker place={place} onChange={setPlace} />
           <ThemeSwitch />
         </div>
       </header>
 
-      <div className="flex flex-wrap items-start gap-6">
-        {route.page === 'product' && <ProductPage id={route.id} volume={route.volume} hidden={hidden} setHidden={setHidden} onAdd={add} />}
+      <div className="flex items-start gap-6">
+        {route.page === 'product' && <Suspense fallback={<div className="min-w-0 flex-1"><HuntLoader /></div>}><ProductPage id={route.id} volume={route.volume} hidden={hidden} setHidden={setHidden} onAdd={add} /></Suspense>}
         {route.page !== 'product' && (
-          <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <section className="flex min-w-0 flex-1 flex-col gap-4">
             <SearchControls place={place} query={route.query} />
             {route.page === 'home'
               ? <Home place={place} hidden={hidden} setHidden={setHidden} onAdd={add} listStores={[...new Set(list.map((i) => i.store))]} />
@@ -84,14 +88,15 @@ const go = (path) => { location.hash = path }
 
 function SearchControls({ place, query = {} }) {
   const { list: favs } = useFavorites()
+  const { list: watched } = useWatches()
   return (
     <>
-      <h1 className="max-w-[640px] font-display text-[40px] leading-[1.1] font-bold tracking-tight">Waar is het nu het <span className="mark">goedkoopst</span>?</h1>
-      <p className="-mt-1 mb-1 text-[15px] text-soft">
+      <h1 className="max-w-[640px] font-display text-[32px] leading-[1.1] font-bold tracking-tight sm:text-[40px]">Waar is het nu het <span className="mark">goedkoopst</span>?</h1>
+      <p className="-mt-1 mb-1 text-sm text-soft sm:text-[15px]">
         Aanbiedingen in winkels rond <strong className="text-ink">{place.name}</strong> ({[place.region, 'Duitsland'].filter(Boolean).join(', ')}) · {place.dist}
       </p>
       <SearchBox key={query.q ?? ''} initial={query.q ?? ''} />
-      {favs.length > 0 && (
+      {favs.length + watched.length > 0 && (
         <div className="flex items-center gap-2">
           <span className="mr-1 flex-none text-[13px] text-muted">Favorieten</span>
           <div className="-my-1 flex gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
@@ -99,6 +104,11 @@ function SearchControls({ place, query = {} }) {
               <a key={f.key} href={productHref(f)} className="flex min-h-11 flex-none items-center gap-1.5 rounded-full border border-fav/30 bg-fav-bg px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#F43F5E"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" /></svg>
                 {f.name}{f.volume ? ` ${f.volume.toLocaleString('nl-NL')} ${f.unit || 'l'}` : ''}
+              </a>
+            ))}
+            {watched.map((w) => (
+              <a key={w} href={`#/zoek/${encodeURIComponent(w)}`} className="flex min-h-11 flex-none items-center gap-1.5 rounded-full border border-hot/30 bg-hot-bg px-4 text-sm font-semibold transition-transform hover:-translate-y-0.5">
+                <Crosshair className="size-3.5 text-hot" />{w}
               </a>
             ))}
           </div>
@@ -122,6 +132,17 @@ function SearchControls({ place, query = {} }) {
 
 const PAGE = 40
 
+// a search with no offers: follow the term, home shows it as soon as it is on offer
+function Follow({ term }) {
+  const { isWatched, toggle } = useWatches()
+  const on = isWatched(term)
+  return (
+    <Button onClick={() => toggle(term)} variant={on ? 'outline' : 'default'} className="mt-4 h-11 rounded-xl px-4 font-semibold">
+      <Crosshair key={on} className={on ? 'spin-in' : ''} />{on ? `Je volgt “${term}”` : `Volg “${term}”`}
+    </Button>
+  )
+}
+
 function Results({ query, place, hidden, setHidden, onAdd }) {
   const [result, setResult] = useState(null) // null = loading, { offers } | { error }
   const [shown, setShown] = useState(PAGE)
@@ -131,12 +152,13 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
     setResult(null)
     const params = query.product ? { product: query.product } : query.category ? { category: query.category } : { q: query.q }
     fetch(`/api/offers?${new URLSearchParams({ plz: place.plz, ...params })}`)
-      .then(async (r) => { const data = await r.json(); if (!stale) setResult(r.ok ? { offers: data } : { error: data.error }) })
+      .then(async (r) => { const data = await r.json(); if (!stale) setResult(r.ok ? data : { error: data.error }) })
       .catch(() => !stale && setResult({ error: 'Kon de aanbiedingen niet laden.' }))
     return () => { stale = true }
   }, [place.plz, query.product, query.category, query.q])
 
   const visible = result?.offers?.filter((o) => !hidden[o.store]) ?? []
+  const past = (result?.past ?? []).filter((o) => !hidden[o.store]).map((o) => ({ key: `${o.productId}-${o.volume ?? ''}`, offers: [o] }))
   const groups = groupByProduct(visible)
   const stores = [...new Set([...(result?.offers ?? []).map((o) => o.store), ...Object.keys(hidden).filter((s) => hidden[s])])].sort()
 
@@ -150,6 +172,7 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
       {result?.offers && !visible.length && (
         <Tracks>
           {result.offers.length ? 'Geen aanbiedingen bij de winkels die je hebt aangezet.' : `Het spoor loopt dood: ${query.title} is nu nergens rond ${place.name} in de aanbieding.`}
+          {query.q && !result.offers.length && <Follow term={query.q} />}
         </Tracks>
       )}
       {groups.length === 1 && (
@@ -170,10 +193,19 @@ function Results({ query, place, hidden, setHidden, onAdd }) {
           </div>
           <ProductRows groups={groups.slice(0, shown)} onAdd={onAdd} />
           {groups.length > shown && (
-            <button type="button" onClick={() => setShown(shown + PAGE)} className="min-h-11 self-center rounded-xl border border-line bg-panel px-5 text-sm font-semibold hover:border-muted">
+            <Button variant="outline" onClick={() => setShown(shown + PAGE)} className="min-h-11 self-center rounded-xl bg-panel px-5 font-semibold">
               Toon meer ({groups.length - shown} over)
-            </button>
+            </Button>
           )}
+        </>
+      )}
+      {past.length > 0 && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1 pt-3">
+            <h2 className="text-base font-semibold">Nu geen aanbieding</h2>
+            <p className="text-[13px] text-muted">eerder gezien · tik op het hartje om te volgen</p>
+          </div>
+          <ProductRows groups={past} past />
         </>
       )}
     </>
