@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Back } from '../icons.jsx'
+import { latestApk } from '../release.js'
 
 const REPO = 'keygun-development/Prijsjager-app'
 export const IS_IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent)
@@ -16,12 +17,12 @@ const STEPS = [
 ]
 
 export default function AppPage() {
-  const [released, setReleased] = useState(null) // null = asking GitHub
+  const [apk, setApk] = useState(undefined) // undefined = asking GitHub, null = no release yet, '' = GitHub does not answer
   useEffect(() => {
     let stale = false
-    // only a clear "no release" hides the button; when GitHub does not answer, the link itself probably works
-    fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
-      .then((r) => r.status !== 404).catch(() => true).then((ok) => !stale && setReleased(ok))
+    fetch(`https://api.github.com/repos/${REPO}/releases`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then(latestApk).catch(() => '')
+      .then((url) => !stale && setApk(url))
     return () => { stale = true }
   }, [])
 
@@ -34,10 +35,11 @@ export default function AppPage() {
           <p className="text-[17px] text-soft">Alle aanbiedingen net over de grens, met wat je volgt en je lijstje altijd bij de hand.</p>
           <div aria-live="polite">
             {IS_IPHONE ? <p>De app is er nog niet voor iPhone. Je gebruikt PrijsJager gewoon hier in de browser.</p>
-              : released === false ? <p className="font-semibold">De app komt binnenkort beschikbaar.</p>
-                : released && (IS_ANDROID ? (
+              : apk === null ? <p className="font-semibold">De app komt binnenkort beschikbaar.</p>
+                : apk === '' ? <p role="alert">De app is nu niet te vinden. Probeer het over een paar minuten opnieuw.</p>
+                : apk && (IS_ANDROID ? (
                   <Button asChild className="h-13 w-full rounded-[14px] text-base font-semibold sm:w-auto sm:px-6">
-                    <a href={`https://github.com/${REPO}/releases/latest/download/prijsjager.apk`}><Download className="size-5" />Download voor Android</a>
+                    <a href={apk}><Download className="size-5" />Download voor Android</a>
                   </Button>
                 ) : <p>Open deze pagina op je Android-telefoon om de app te downloaden: <strong className="break-all">{location.host}/#/app</strong></p>)}
           </div>
