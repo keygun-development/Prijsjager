@@ -28,5 +28,10 @@
     "netlify-cli": "^27.23.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1"
+  },
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "^5.10.0"
+    }
   }
 }
