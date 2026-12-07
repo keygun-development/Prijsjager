@@ -11,5 +11,6 @@ test('parseRoute', () => {
   assert.deepEqual(parseRoute('#/categorie/kaas').query, { category: 'kaas', title: 'Kaas' })
   assert.deepEqual(parseRoute('#/favoriet/redbull-250').query, { product: 'redbull-250', title: 'Red Bull 250ml' })
   assert.deepEqual(parseRoute('#/categorie/bestaatniet'), { page: 'home' })
+  assert.deepEqual(parseRoute('#/app'), { page: 'app' })
   assert.deepEqual(parseRoute('#/product/abc/1'), { page: 'home' })
 })
