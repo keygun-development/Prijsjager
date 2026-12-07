@@ -7,7 +7,7 @@ import { listName, productHref } from './format.js'
 import SearchBox from './components/SearchBox.jsx'
 import { ART } from './components/ProductArt.jsx'
 import { useFavorites, useWatches } from './favorites.js'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Logo from './components/Logo.jsx'
 import HuntLoader from './components/HuntLoader.jsx'
@@ -17,6 +17,7 @@ import LocationPicker from './components/LocationPicker.jsx'
 import StoreFilter from './components/StoreFilter.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
 import { BestOffer, OfferRows, ProductRows } from './components/Offers.jsx'
+import AppPage, { IS_IPHONE } from './components/AppPage.jsx'
 import Home from './components/Home.jsx'
 import { parseRoute } from './route.js'
 import { Back } from './icons.jsx'
@@ -70,8 +71,12 @@ export default function App() {
 
       <div className="flex items-start gap-6">
         {route.page === 'product' && <Suspense fallback={<div className="min-w-0 flex-1"><HuntLoader /></div>}><ProductPage id={route.id} volume={route.volume} hidden={hidden} setHidden={setHidden} onAdd={add} /></Suspense>}
-        {route.page !== 'product' && (
+        {route.page === 'app' && <AppPage />}
+        {(route.page === 'home' || route.page === 'search') && (
           <section className="flex min-w-0 flex-1 flex-col gap-4">
+            {route.page === 'home' && !IS_IPHONE && (
+              <a href="#/app" className="flex min-h-11 w-fit items-center gap-2 rounded-full bg-deal-bg px-4 text-sm font-semibold text-deal"><Smartphone className="size-4" />Download de app</a>
+            )}
             <SearchControls place={place} query={route.query} />
             {route.page === 'home'
               ? <Home place={place} hidden={hidden} setHidden={setHidden} onAdd={add} listStores={[...new Set(list.map((i) => i.store))]} />
