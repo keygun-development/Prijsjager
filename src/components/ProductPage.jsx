@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { isUpcoming } from '../../lib/stores.js'
 import { priceSeries } from '../../lib/history.js'
 import { eur, day, size } from '../format.js'
 import { Back } from '../icons.jsx'
@@ -38,7 +39,8 @@ export default function ProductPage({ id, volume, hidden, setHidden, onAdd }) {
 
   const latest = offers.at(-1)
   const now = Date.now()
-  const current = offers.filter((o) => !o.validTo || Date.parse(o.validTo) >= now).filter((o) => !hidden[o.store]).sort((a, b) => a.unitPrice - b.unitPrice)
+  const open = offers.filter((o) => !o.validTo || Date.parse(o.validTo) >= now).filter((o) => !hidden[o.store]).sort((a, b) => a.unitPrice - b.unitPrice)
+  const current = open.filter((o) => !isUpcoming(o)), soon = open.filter((o) => isUpcoming(o))
   const allStores = [...new Set(offers.map((o) => o.store))].sort()
 
   return (
@@ -69,8 +71,15 @@ export default function ProductPage({ id, volume, hidden, setHidden, onAdd }) {
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl font-bold">Nu in de aanbieding</h2>
-        {current.length ? <OfferRows offers={current} onAdd={onAdd} /> : <NoOffer offers={offers.filter((o) => !hidden[o.store])} />}
+        {current.length ? <OfferRows offers={current} onAdd={onAdd} /> : soon.length ? <p className="px-1 text-sm text-muted">Nu nog niet, wel binnenkort.</p> : <NoOffer offers={offers.filter((o) => !hidden[o.store])} />}
       </section>
+
+      {soon.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-xl font-bold">Binnenkort in de aanbieding</h2>
+          <OfferRows offers={soon} onAdd={onAdd} />
+        </section>
+      )}
 
       <PriceChart offers={offers.filter((o) => !hidden[o.store])} allStores={allStores} />
     </Shell>

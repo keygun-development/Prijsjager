@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { storeChoices } from '../../lib/stores.js'
-import { eur, size, productHref } from '../format.js'
+import { isUpcoming, storeChoices } from '../../lib/stores.js'
+import { eur, period, size, productHref } from '../format.js'
 import ProductArt from './ProductArt.jsx'
 import FavButton from './FavButton.jsx'
 import { AddButton } from './Offers.jsx'
@@ -15,13 +15,14 @@ export default function ProductCard({ card, hidden, index = 0, listStores = [], 
   const choices = storeChoices(card.offers, hidden, listStores)
   const [picked, setPicked] = useState(null)
   const offer = choices.find((o) => o.store === picked) ?? choices[0]
-  const cheapest = choices.length && Math.min(...choices.map((o) => o.unitPrice))
+  const now = choices.filter((o) => !isUpcoming(o))
+  const cheapest = Math.min(...now.map((o) => o.unitPrice))
   const onList = choices.filter((o) => listStores.includes(o.store))
   const rest = choices.filter((o) => !listStores.includes(o.store))
   const option = (o) => (
     <SelectItem key={o.store} value={o.store} className="min-h-10 gap-2">
       <StoreLogo store={o.store} height={20} />
-      <span className="ml-auto pl-2 tabular-nums">{eur(o.unitPrice)}{o.quantity > 1 ? ' p/st' : ''}</span>
+      <span className="ml-auto pl-2 tabular-nums">{eur(o.unitPrice)}{o.quantity > 1 ? ' p/st' : ''}{isUpcoming(o) && ` · ${period(o)}`}</span>
     </SelectItem>
   )
   return (
@@ -47,7 +48,8 @@ export default function ProductCard({ card, hidden, index = 0, listStores = [], 
           <>
             <div className="flex items-end justify-between gap-2">
               <div>
-                {offer.unitPrice === cheapest && choices.length > 1 && <Badge className="mb-0.5 bg-deal-bg px-1.5 text-deal">goedkoopst</Badge>}
+                {isUpcoming(offer) && <Badge className="mb-0.5 bg-hot-bg px-1.5 text-hot">{period(offer)}</Badge>}
+                {now.includes(offer) && offer.unitPrice === cheapest && now.length > 1 && <Badge className="mb-0.5 bg-deal-bg px-1.5 text-deal">goedkoopst</Badge>}
                 <p className="text-[13px] text-muted">
                   <span key={offer.store} className="pop inline-block font-display text-2xl font-bold text-ink">{eur(offer.unitPrice)}</span>
                   {offer.quantity > 1 && ' p/st'}
