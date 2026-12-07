@@ -83,7 +83,7 @@ export default function App() {
               : <Results key={JSON.stringify(route.query)} query={route.query} place={place} hidden={hidden} setHidden={setHidden} onAdd={add} />}
           </section>
         )}
-        <ShoppingList items={list} setItems={setList} />
+        {route.page !== 'app' && <ShoppingList items={list} setItems={setList} />}
       </div>
     </div>
   )
